@@ -60,7 +60,7 @@ Keep the model classifier opt-in. The next evaluation should focus on mixed requ
 
 ### Project links
 
-- GitHub project: https://github.com/Adharsha07/PROJECTS/tree/main/projects/customer-support-ai
-- v10 cases: https://github.com/Adharsha07/PROJECTS/blob/main/projects/customer-support-ai/holdout-v10-cases.json
-- v10 results: https://github.com/Adharsha07/PROJECTS/blob/main/projects/customer-support-ai/holdout-v10-results.json
-- Promotion criteria: https://github.com/Adharsha07/PROJECTS/blob/main/projects/customer-support-ai/PROMOTION_CRITERIA.md
+- GitHub project: https://github.com/Adharsha07/customer-support-ai
+- v10 cases: https://github.com/Adharsha07/customer-support-ai/blob/main/holdout-v10-cases.json
+- v10 results: https://github.com/Adharsha07/customer-support-ai/blob/main/holdout-v10-results.json
+- Promotion criteria: https://github.com/Adharsha07/customer-support-ai/blob/main/PROMOTION_CRITERIA.md
