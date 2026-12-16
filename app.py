@@ -31,6 +31,24 @@ SESSION_TTL_SECONDS = 60 * 60 * 24
 MAX_BODY = 64 * 1024
 EMAIL_RE = re.compile(r"^[^@\s]{1,80}@[^@\s]{1,80}\.[^@\s]{2,80}$")
 
+# Promote only affirmative requests for a person, not every mention of one.
+# The broader handoff fallback remains below order/policy routing.
+_HUMAN_TARGET = r"(?:a\s+|an\s+)?(?:real\s+|live\s+|human\s+|support\s+)?(?:human|agent|representative|person)\b"
+_EXPLICIT_HANDOFF = re.compile(
+    r"(?:^|[.!?;,]\s*|\band\s+)(?:please\s+)?(?:"
+    r"(?:(?:i\s+(?:want|need|would\s+like)\s+to|i'd\s+like\s+to|"
+    r"(?:can|could|may)\s+i|let\s+me)\s+)?"
+    r"(?:speak|talk|chat)\s+(?:to|with)\s+"
+    r"|(?:(?:can|could|would)\s+you\s+)?"
+    r"(?:connect|transfer|put)\s+me\s+(?:through\s+)?(?:to|with)\s+"
+    r")" + _HUMAN_TARGET
+)
+_HANDOFF_MESSAGE = (
+    "I can help prepare a human-support request. "
+    "Tell me what happened, and I’ll keep it tied to your account."
+)
+
+
 
 SCHEMA = """
 PRAGMA foreign_keys = ON;
@@ -381,6 +399,9 @@ class App:
         if not isinstance(context, dict):
             raise ValueError("context must be an object.")
 
+        if _EXPLICIT_HANDOFF.search(query.replace("’", "'")):
+            return {"kind": "handoff", "message": _HANDOFF_MESSAGE}
+
         if re.search(r"\b(order|tracking|shipment|parcel|package|where is my)\b", query):
             order_id = next((row["id"] for row in self.orders(token)
                              if row["id"].lower() in query), None)
@@ -405,7 +426,7 @@ class App:
                     "version": result.get("version"), "passage_id": result.get("passage_id")}
 
         if re.search(r"\b(agent|human|representative|person|ticket|issue|problem|broken|help)\b", query):
-            return {"kind": "handoff", "message": "I can help prepare a human-support request. Tell me what happened, and I’ll keep it tied to your account."}
+            return {"kind": "handoff", "message": _HANDOFF_MESSAGE}
 
         if re.search(r"\b(hi|hello|hey|good morning|good afternoon)\b", query):
             return {"kind": "greeting", "message": "Hi! I can check an order, explain a return policy, or help you contact support."}

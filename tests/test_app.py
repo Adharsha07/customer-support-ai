@@ -84,6 +84,31 @@ class CustomerSupportAppTests(unittest.TestCase):
         self.assertEqual(unclear["kind"], "handoff")
 
 
+    def test_explicit_handoff_takes_priority_without_creating_a_ticket(self):
+        token = self.app.login({"email": "demo@example.com", "password": "demo-password-123"})["token"]
+        initial_tickets = self.app.tickets(token)
+        context = {"purchase_date": "2026-10-25", "country": "US", "category": "footwear"}
+        cases = (
+            ("I want to speak to a human about a refund", "handoff"),
+            ("I want to speak to a human about order-1002", "handoff"),
+            ("I want to speak to a human about a refund for order-1002", "handoff"),
+            ("Could you transfer me to a live agent about my order?", "handoff"),
+            ("My refund is taking too long. I’d like to talk to a representative.", "handoff"),
+            ("Where is order-1002?", "order"),
+            ("What is the refund policy?", "policy"),
+            ("I don’t want to speak to a human; just tell me the refund policy.", "policy"),
+            ("Do not transfer me to a human. Where is order-1002?", "order"),
+            ("A human told me to check the refund policy.", "policy"),
+        )
+        for message, expected in cases:
+            with self.subTest(message=message):
+                result = self.app.chat(token, {"message": message, "context": context})
+                self.assertEqual(result["kind"], expected)
+                if expected == "handoff":
+                    self.assertIn("prepare a human-support request", result["message"])
+                self.assertEqual(self.app.tickets(token), initial_tickets)
+
+
 if __name__ == "__main__":
     unittest.main()
 
