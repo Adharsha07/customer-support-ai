@@ -55,6 +55,12 @@ python3 -m unittest discover -s tests -v
 
 The tests cover password/session behavior, customer scoping, policy-version boundaries, safe deadline handling, ticket creation, and agent-only resolution.
 
+```sh
+python3 evaluate.py
+```
+
+This runs the 20-case product-flow evaluation. It currently passes 17 of 20. The 3 failures are features not built yet: a way to read the audit log, and the customer's email in the agent queue. See `reports/portfolio-report.md` for details.
+
 ## Next production steps
 
 Use a managed database, rotate signing/session secrets, add rate limiting and structured logs, put the service behind HTTPS, replace the demo policy fixture with a reviewed policy ingestion pipeline, and add an independent evaluation set for the optional model router. The model must remain subordinate to policy applicability and fact validation.

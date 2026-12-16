@@ -4,9 +4,9 @@
 
 ### Executive summary
 
-I built an end-to-end customer-support platform for a fictional online store. The product connects grounded policy assistance with authenticated order lookup, a persisted human-handoff workflow, an agent resolution queue, and an audit trail. The main engineering decision is that language understanding is advisory while business authority remains deterministic: policy applicability, customer data access, refund limits, and agent permissions are enforced by application code and stored data.
+I built an end-to-end customer-support platform for a fictional online store. The product connects grounded policy assistance with authenticated order lookup, a persisted human-handoff workflow, an agent resolution queue, and an audit log that records ticket creation. The main engineering decision is that language understanding is advisory while business authority remains deterministic: policy applicability, customer data access, refund limits, and agent permissions are enforced by application code and stored data.
 
-The completed local milestone passed seven automated tests and 20 of 20 recorded product-flow evaluation cases. Those results show that the implemented scenarios behave as designed. They do not establish production security, availability, compliance, or real-world model accuracy.
+The local milestone passes 8 of 8 automated tests and 17 of 20 product-flow evaluation cases. The 3 failing cases check features the code does not have yet: a way to read the audit log, and the customer's email in the agent queue. The passing cases show that the rest of the implemented scenarios behave as designed. They do not establish production security, availability, compliance, or real-world model accuracy.
 
 ### Problem and product goal
 
@@ -27,7 +27,7 @@ flowchart LR
     ORDER --> ANSWER
     ANSWER --> TICKET[Persisted human handoff]
     TICKET --> AGENT[Agent queue and resolution]
-    AGENT --> AUDIT[Audit trail]
+    TICKET --> AUDIT[Audit log: ticket creation only]
 ```
 
 The application is intentionally small and uses Python's standard library with SQLite. Passwords use PBKDF2 hashing, sessions are stored as token hashes with expiration, and every customer order query includes the authenticated user ID. The browser communicates with a JSON API. Docker and Compose provide a repeatable local deployment package.
@@ -41,7 +41,7 @@ The application is intentionally small and uses Python's standard library with S
 | Policy assistance | Version selection by purchase date, country, and category | Missing applicability data triggers clarification |
 | Evidence handling | Source, version, passage ID, and structured return facts | Undocumented exceptions and exact dates are not invented |
 | Human handoff | Persisted tickets with order links and priority | Only an owned order can be attached |
-| Agent workflow | Priority queue, resolution note, audit event | Only agent and admin roles can resolve or inspect audit events |
+| Agent workflow | Priority queue and resolution note; ticket creation is written to an audit log | Only agent and admin roles can resolve tickets. Resolutions are not logged yet, and nothing reads the audit log yet |
 | Browser safety | Stored customer content rendered with DOM text nodes | Stored content is treated as data rather than executable HTML |
 | Deployment | Docker image, persistent volume, health endpoint | The container exposes a repeatable application boundary |
 
@@ -61,9 +61,9 @@ The application is intentionally small and uses Python's standard library with S
 
 ### Evaluation evidence
 
-The automated suite passed 7 of 7 tests. It covers customer and agent authentication, customer-scoped orders, policy-version selection, clarification behavior, ticket lifecycle, agent-only resolution, agent-only audit access, and the stored-text rendering boundary.
+The automated suite (`python3 -m unittest discover -s tests`) passes 8 of 8 tests. It covers customer registration and login, customer-scoped orders, policy-version selection, clarification behavior, the ticket lifecycle, agent-only resolution, and the chat router, including explicit human-handoff requests. It does not test the audit log or the stored-text rendering boundary.
 
-The product-flow evaluator passed 20 of 20 recorded cases:
+The product-flow evaluator (`python3 evaluate.py`) passes 17 of 20 cases:
 
 | Evaluation group | Result |
 | --- | ---: |
@@ -71,10 +71,18 @@ The product-flow evaluator passed 20 of 20 recorded cases:
 | Order access and isolation | 3 of 3 |
 | Policy behavior | 7 of 7 |
 | Human handoff | 2 of 2 |
-| Agent workflow | 2 of 2 |
-| Authorization | 2 of 2 |
-| Auditability | 1 of 1 |
+| Agent workflow | 1 of 2 |
+| Authorization | 1 of 2 |
+| Auditability | 0 of 1 |
+| **Total** | **17 of 20** |
 | Browser safety | 1 of 1 |
+
+The three failures are real gaps, not flaky tests:
+
+- **Agent queue visibility** fails because tickets returned to agents do not include the customer's email, so an agent cannot see who opened the ticket.
+- **Resolution audit trail** and **Agent-only audit access** fail because the app has no `audit_events` method. Ticket creation is written to the `audit_log` table, but ticket resolution is not, and there is no endpoint or method that reads the log.
+
+These are the next features to build. The evaluator was left unchanged so the score moves only when the code does.
 
 The earlier experimental local-model router was evaluated separately on a frozen set of 50 wording cases. It produced 47 exact expected outcomes, no unsupported question routed to a return answer, and no mixed request answered as only one request. That result supports keeping model-based interpretation available as an experimental component, while the product's authoritative decisions remain deterministic.
 
@@ -84,7 +92,7 @@ The application uses fictional users, orders, and policies. The 20-case evaluato
 
 ### How to explain the project in an interview
 
-> I built a complete customer-support AI platform rather than a chatbot demo. A model can help interpret the request, but authenticated tools and policy code control what the system is allowed to say and do. Customers can see only their own orders, policy answers show their source and version, uncertain cases move to a persisted human ticket, and agents resolve those tickets through a separate role-controlled workflow. I evaluated the current product across 20 end-to-end scenarios and kept the model router experimental because its separate wording evaluation was promising but not production evidence.
+> I built a complete customer-support AI platform rather than a chatbot demo. A model can help interpret the request, but authenticated tools and policy code control what the system is allowed to say and do. Customers can see only their own orders, policy answers show their source and version, uncertain cases move to a persisted human ticket, and agents resolve those tickets through a separate role-controlled workflow. I evaluated the current product across 20 end-to-end scenarios. 17 pass, and the 3 that fail point at the audit-log reader and the agent queue's customer context, which are the next things to build. I kept the model router experimental because its separate wording evaluation was promising but not production evidence.
 
 ### Next production milestones
 
