@@ -74,8 +74,8 @@ The product-flow evaluator (`python3 evaluate.py`) passes 17 of 20 cases:
 | Agent workflow | 1 of 2 |
 | Authorization | 1 of 2 |
 | Auditability | 0 of 1 |
-| **Total** | **17 of 20** |
 | Browser safety | 1 of 1 |
+| **Total** | **17 of 20** |
 
 The three failures are real gaps, not flaky tests:
 
